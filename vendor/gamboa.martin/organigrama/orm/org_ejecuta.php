@@ -8,7 +8,7 @@ use stdClass;
 class org_ejecuta extends _modelo_parent_sin_codigo{
     public function __construct(PDO $link){
         $tabla = 'org_ejecuta';
-        $columnas = array($tabla=>false,'org_puesto'=>$tabla,'org_actividad'=>$tabla,'org_tipo_puesto'=>'org_puesto',
+        $columnas = array($tabla=>false,'org_puesto'=>$tabla,'org_actividad'=>$tabla,
             'org_departamento'=>'org_puesto');
         $campos_obligatorios = array();
 

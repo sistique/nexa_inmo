@@ -12,7 +12,6 @@ use gamboamartin\errores\errores;
 use gamboamartin\organigrama\html\org_puesto_html;
 use gamboamartin\organigrama\models\org_departamento;
 use gamboamartin\organigrama\models\org_puesto;
-use gamboamartin\organigrama\models\org_tipo_puesto;
 use gamboamartin\system\_ctl_parent_sin_codigo;
 use gamboamartin\system\links_menu;
 
@@ -38,24 +37,18 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
         $datatables->columns = array();
         $datatables->columns['org_puesto_id']['titulo'] = 'Id';
         $datatables->columns['org_puesto_descripcion']['titulo'] = 'Puesto';
-        $datatables->columns['org_tipo_puesto_descripcion']['titulo'] = 'Tipo Puesto';
 
 
         $datatables->filtro = array();
         $datatables->filtro[] = 'org_puesto.id';
         $datatables->filtro[] = 'org_puesto.descripcion';
-        $datatables->filtro[] = 'org_tipo_puesto.descripcion';
 
         parent::__construct(html:$html, link: $link,modelo:  $modelo, obj_link: $obj_link, datatables: $datatables,
             paths_conf: $paths_conf);
 
         $this->titulo_lista = 'Puestos';
 
-        $this->childrens_data['org_dependencia']['title'] = 'Dependencia';
-        $this->childrens_data['org_ejecuta']['title'] = 'Ejecuta';
-
         $this->parents_verifica['org_departamento'] = (new org_departamento(link: $this->link));
-        $this->parents_verifica['org_tipo_puesto'] = (new org_tipo_puesto(link: $this->link));
 
         $this->verifica_parents_alta = true;
 
@@ -78,12 +71,6 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
             return $this->retorno_error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects, header: $header,ws:  $ws);
         }
 
-        $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_tipo_puesto_id',
-            keys_selects: $keys_selects, id_selected: -1, label: 'Tipo Puesto');
-        if(errores::$error){
-            return $this->retorno_error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects, header: $header,ws:  $ws);
-        }
-
         $keys_selects['descripcion'] = new stdClass();
         $keys_selects['descripcion']->cols = 12;
 
@@ -92,10 +79,6 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
             return $this->retorno_error(
                 mensaje: 'Error al obtener inputs',data:  $inputs, header: $header,ws:  $ws);
         }
-
-
-
-
 
         return $r_alta;
     }
@@ -107,7 +90,6 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
         $keys->selects = array();
 
         $init_data = array();
-        $init_data['org_tipo_puesto'] = "gamboamartin\\organigrama";
         $init_data['org_departamento'] = "gamboamartin\\organigrama";
         $campos_view = $this->campos_view_base(init_data: $init_data,keys:  $keys);
 
@@ -145,13 +127,6 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
                 mensaje: 'Error al generar salida de template',data:  $r_modifica,header: $header,ws: $ws);
         }
 
-
-        $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_tipo_puesto_id',
-            keys_selects: array(), id_selected: $this->registro['org_tipo_puesto_id'], label: 'Tipo Puesto');
-        if(errores::$error){
-            return $this->retorno_error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects, header: $header,ws:  $ws);
-        }
-
         $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_departamento_id',
             keys_selects: $keys_selects, id_selected: $this->registro['org_departamento_id'], label: 'Depto');
         if(errores::$error){
@@ -169,13 +144,6 @@ class controlador_org_puesto extends _ctl_parent_sin_codigo {
             return $this->retorno_error(mensaje: 'Error al integrar base',data:  $base, header: $header,ws:  $ws);
         }
 
-
-
-
         return $r_modifica;
     }
-
-
-
-
 }

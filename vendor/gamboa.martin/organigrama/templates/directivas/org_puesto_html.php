@@ -33,7 +33,7 @@ class org_puesto_html extends html_controler {
             return $this->error->error(mensaje: 'Error al validar inputs',data:  $valida);
         }
 
-        $keys = array('org_tipo_puesto_id','org_departamento_id');
+        $keys = array('org_departamento_id');
         $valida = (new validacion())->valida_existencia_keys(keys: $keys, registro: $inputs['selects']);
         if(errores::$error){
             return $this->error->error(mensaje: 'Error al validar inputs',data:  $valida);
@@ -55,11 +55,8 @@ class org_puesto_html extends html_controler {
             $controler->inputs = new stdClass();
         }
 
-
-
         $controler->inputs->descripcion = $inputs['inputs']->descripcion;
         $controler->inputs->select = new stdClass();
-        $controler->inputs->select->org_tipo_puesto_id = $inputs['selects']->org_tipo_puesto_id;
         $controler->inputs->select->org_departamento_id = $inputs['selects']->org_departamento_id;
 
         return $controler->inputs;
@@ -175,14 +172,6 @@ class org_puesto_html extends html_controler {
     {
 
         $selects = new stdClass();
-
-        $select = (new org_tipo_puesto_html(html:$this->html_base))->select_org_tipo_puesto_id(
-            cols: 12, con_registros:true, id_selected:$row_upd->org_tipo_puesto_id,link: $link);
-        if(errores::$error){
-            return $this->error->error(mensaje: 'Error al generar select',data:  $select);
-        }
-
-        $selects->org_tipo_puesto_id = $select;
 
         $select = (new org_departamento_html(html:$this->html_base))->select_org_departamento_id(
             cols: 12, con_registros:true, id_selected:$row_upd->org_departamento_id,link: $link);

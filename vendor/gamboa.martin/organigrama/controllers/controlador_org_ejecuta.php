@@ -36,7 +36,6 @@ class controlador_org_ejecuta extends _ctl_parent_sin_codigo {
         $datatables->columns['org_ejecuta_descripcion']['titulo'] = 'Ejecuta';
         $datatables->columns['org_actividad_descripcion']['titulo'] = 'Actividad';
         $datatables->columns['org_puesto_descripcion']['titulo'] = 'Puesto';
-        $datatables->columns['org_tipo_puesto_descripcion']['titulo'] = 'Tipo Puesto';
         $datatables->columns['org_departamento_descripcion']['titulo'] = 'Departamento';
         $datatables->columns['org_actividad_tiempo']['titulo'] = 'Tiempo';
 
@@ -45,7 +44,6 @@ class controlador_org_ejecuta extends _ctl_parent_sin_codigo {
         $datatables->filtro[] = 'org_ejecuta.descripcion';
         $datatables->filtro[] = 'org_actividad.descripcion';
         $datatables->filtro[] = 'org_puesto.descripcion';
-        $datatables->filtro[] = 'org_tipo_puesto.descripcion';
         parent::__construct(html:$html, link: $link,modelo:  $modelo, obj_link: $obj_link, datatables: $datatables,
             paths_conf: $paths_conf);
 

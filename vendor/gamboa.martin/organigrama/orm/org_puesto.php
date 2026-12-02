@@ -8,11 +8,13 @@ use stdClass;
 class org_puesto extends _modelo_parent_sin_codigo{
     public function __construct(PDO $link){
         $tabla = 'org_puesto';
-        $columnas = array($tabla=>false,'org_tipo_puesto'=>$tabla,'org_departamento'=>$tabla,
-            'org_empresa'=>'org_departamento');
-        $campos_obligatorios = array('org_tipo_puesto_id','org_departamento_id');
+        $columnas = array(
+            $tabla=>false,
+            'org_departamento'=>$tabla,
+            'org_empresa'=>'org_departamento'
+        );
+        $campos_obligatorios = array('org_departamento_id');
         $campos_view = array(
-            'org_tipo_puesto_id' => array('type' => 'selects', 'model' => new org_tipo_puesto($link)),
             'org_departamento_id' => array('type' => 'selects', 'model' => new org_departamento($link)),
             'descripcion' => array('type' => 'inputs','cols' => 6));
 

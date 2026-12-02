@@ -11,8 +11,6 @@ namespace gamboamartin\organigrama\controllers;
 use gamboamartin\errores\errores;
 use gamboamartin\organigrama\html\org_departamento_html;
 use gamboamartin\organigrama\html\org_puesto_html;
-use gamboamartin\organigrama\html\org_tipo_puesto_html;
-use gamboamartin\organigrama\models\org_clasificacion_dep;
 use gamboamartin\organigrama\models\org_departamento;
 use gamboamartin\organigrama\models\org_empresa;
 use gamboamartin\system\_ctl_parent_sin_codigo;
@@ -35,11 +33,10 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
         $columns["org_departamento_id"]["titulo"] = "Id";
         $columns["org_departamento_codigo"]["titulo"] = "Codigo";
         $columns["org_departamento_descripcion"]["titulo"] = "Descripcion";
-        $columns["org_clasificacion_dep_descripcion"]["titulo"] = "Clasificacion";
         $columns["org_empresa_descripcion"]["titulo"] = "Empresa";
 
-        $filtro = array("org_departamento.id","org_departamento.codigo","org_departamento.descripcion",
-            "org_clasificacion_dep.descripcion", "rg_empresa.descripcion");
+        $filtro = array("org_departamento.id","org_departamento.codigo","org_departamento.descripcion"
+        , "rg_empresa.descripcion");
 
         $datatables = new stdClass();
         $datatables->columns = $columns;
@@ -60,7 +57,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
 
         $this->childrens_data['org_puesto']['title'] = 'Puesto';
 
-        $this->parents_verifica['org_clasificacion_dep'] = (new org_clasificacion_dep(link: $this->link));
         $this->parents_verifica['org_empresa'] = (new org_empresa(link: $this->link));
 
         $this->verifica_parents_alta = true;
@@ -74,12 +70,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
         if(errores::$error){
             return $this->retorno_error(
                 mensaje: 'Error al inicializar alta',data:  $r_alta, header: $header,ws:  $ws);
-        }
-
-        $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_clasificacion_dep_id',
-            keys_selects: array(), id_selected: -1, label: 'Clasificacion');
-        if(errores::$error){
-            return $this->retorno_error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects, header: $header,ws:  $ws);
         }
 
         $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_empresa_id',
@@ -137,7 +127,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
         $keys->selects = array();
 
         $init_data = array();
-        $init_data['org_clasificacion_dep'] = "gamboamartin\\organigrama";
         $init_data['org_empresa'] = "gamboamartin\\organigrama";
         $campos_view = $this->campos_view_base(init_data: $init_data,keys:  $keys);
 
@@ -158,11 +147,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
             return $this->errores->error(mensaje: 'Error al obtener select_org_departamento_id',data:  $select_org_departamento_id);
         }
 
-        $select_org_tipo_puesto_id = (new org_tipo_puesto_html(html: $this->html_base))->select_org_tipo_puesto_id(
-            cols:12,con_registros: true,id_selected:  -1,link:  $this->link);
-        if(errores::$error){
-            return $this->errores->error(mensaje: 'Error al obtener select_org_tipo_puesto_id',data:  $select_org_tipo_puesto_id);
-        }
 
         $org_puesto_descripcion = (new org_puesto_html(html: $this->html_base))->input_descripcion(
             cols:12,row_upd:  new stdClass(), value_vacio: true, place_holder: 'Puesto');
@@ -175,7 +159,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
         $this->inputs = new stdClass();
         $this->inputs->select = new stdClass();
         $this->inputs->select->org_departamento_id = $select_org_departamento_id;
-        $this->inputs->select->org_tipo_puesto_id = $select_org_tipo_puesto_id;
         $this->inputs->org_puesto_descripcion = $org_puesto_descripcion;
 
         return $this->inputs;
@@ -206,13 +189,6 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
                 mensaje: 'Error al generar salida de template',data:  $r_modifica,header: $header,ws: $ws);
         }
 
-
-        $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_clasificacion_dep_id',
-            keys_selects: array(), id_selected: $this->registro['org_clasificacion_dep_id'], label: 'Clasificacion');
-        if(errores::$error){
-            return $this->retorno_error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects, header: $header,ws:  $ws);
-        }
-
         $keys_selects = $this->key_select(cols:12, con_registros: true,filtro:  array(), key: 'org_empresa_id',
             keys_selects: $keys_selects, id_selected: $this->registro['org_empresa_id'], label: 'Empresa');
         if(errores::$error){
@@ -241,8 +217,7 @@ class controlador_org_departamento extends _ctl_parent_sin_codigo {
 
         $data_view = new stdClass();
         $data_view->names = array('Id','Puesto','Tipo Puesto','Acciones');
-        $data_view->keys_data = array('org_puesto_id','org_puesto_descripcion',
-            'org_tipo_puesto_id');
+        $data_view->keys_data = array('org_puesto_id','org_puesto_descripcion');
         $data_view->key_actions = 'acciones';
         $data_view->namespace_model = 'gamboamartin\\organigrama\\models';
         $data_view->name_model_children = 'org_puesto';
