@@ -81,7 +81,7 @@ class inm_bitacora_status_comprador extends _modelo_parent{
             return $this->error->error(mensaje: 'Error al obtener status de comprador', data: $r_status_comprador);
         }
 
-        if ($r_status_comprador['inm_status_comprador_descripcion'] === 'COTEJADO') {
+        /*if ($r_status_comprador['inm_status_comprador_descripcion'] === 'COTEJADO') {
             $r_inm_comprador = (new inm_comprador(link: $this->link))->registro(
                 registro_id: $this->registro['inm_comprador_id']);
             if (errores::$error) {
@@ -210,7 +210,7 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                     }
                 }
             }
-        }
+        }*/
 
         return $r_alta_bd;
     }
