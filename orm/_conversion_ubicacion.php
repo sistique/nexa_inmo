@@ -561,6 +561,7 @@ class _conversion_ubicacion{
             /* Apartado 1 */
             'org_sucursal_id',
             'com_agente_id',
+            'com_agente_cerredor_id',
             'inm_tipo_compra_id',
             'nss',
             'nombre',
