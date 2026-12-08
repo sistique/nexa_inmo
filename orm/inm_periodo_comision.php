@@ -14,14 +14,14 @@ class inm_periodo_comision extends _modelo_parent
         $tabla = 'inm_periodo_comision';
         $columnas = array(
             $tabla => false,
-            'inm_conf_comision' => $tabla,
+            'inm_tipo_comision' => $tabla,
             'inm_status_periodo_comision' => $tabla
         );
         $campos_obligatorios = array(
             'fecha_inicial',
             'fecha_final',
             'fecha_pago',
-            'inm_conf_comision_id',
+            'inm_tipo_comision_id',
             'inm_status_periodo_comision_id'
         );
         $atributos_criticos = $campos_obligatorios;
@@ -90,7 +90,7 @@ class inm_periodo_comision extends _modelo_parent
         $descripcion = 'Periodo de comision ' . $registro['fecha_inicial'] . ' al ' . $registro['fecha_final'];
         $registro['descripcion'] = $descripcion;
         if (!isset($registro['codigo'])) {
-            $registro['codigo'] = 'PC-' . ($registro['inm_conf_comision_id'] ?? '0') . '-';
+            $registro['codigo'] = 'PC-' . ($registro['inm_tipo_comision_id'] ?? '0') . '-';
             $registro['codigo'] .= $registro['fecha_inicial'] . '-' . $registro['fecha_final'];
         }
 

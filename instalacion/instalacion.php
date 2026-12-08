@@ -1130,7 +1130,7 @@ class instalacion
     }
 
     private function instala_tabla_comision(PDO $link, string $tabla, array $foraneas,
-                                            array $importes = array()): array|stdClass
+                                            array $importes = array(), array $textos = array()): array|stdClass
     {
         $init = new _instalacion(link: $link);
         $existe = $init->existe_entidad(table: $tabla);
@@ -1159,6 +1159,12 @@ class instalacion
             $columnas->$campo->tipo_dato = 'DECIMAL';
             $columnas->$campo->longitud = '15,2';
         }
+        foreach ($textos as $campo) {
+            $columnas->$campo = new stdClass();
+            $columnas->$campo->tipo_dato = 'VARCHAR';
+            $columnas->$campo->longitud = '255';
+            $columnas->$campo->not_null = false;
+        }
         if (count((array)$columnas) > 0) {
             $out->columnas = $init->add_columns(campos: $columnas, table: $tabla);
             if (errores::$error) {
@@ -1179,11 +1185,11 @@ class instalacion
     }
 
     private function instala_crud_comision(PDO $link, string $tabla, string $etiqueta, array $foraneas = array(),
-                                           array $importes = array()): array|stdClass
+                                           array $importes = array(), array $textos = array()): array|stdClass
     {
         $out = new stdClass();
         $out->tabla = $this->instala_tabla_comision(link: $link, tabla: $tabla, foraneas: $foraneas,
-            importes: $importes);
+            importes: $importes, textos: $textos);
         if (errores::$error) {
             return (new errores())->error(mensaje: 'Error al integrar tabla ' . $tabla, data: $out->tabla);
         }
@@ -4622,6 +4628,16 @@ class instalacion
             return (new errores())->error(mensaje: 'Error integrar inm_conf_comision', data: $inm_conf_comision);
         }
         $out->inm_conf_comision = $inm_conf_comision;
+
+        $inm_conf_comision_empleado = $this->instala_crud_comision(link: $link,
+            tabla: 'inm_conf_comision_empleado', etiqueta: 'Configuracion de Comision y Empleado',
+            foraneas: array('em_empleado_id', 'inm_conf_comision_id'),
+            textos: array('cadena_cliente', 'cadena_ubicacion'));
+        if(errores::$error){
+            return (new errores())->error(mensaje: 'Error integrar inm_conf_comision_empleado',
+                data: $inm_conf_comision_empleado);
+        }
+        $out->inm_conf_comision_empleado = $inm_conf_comision_empleado;
 
         $inm_periodo_comision = $this->inm_periodo_comision(link: $link);
         if(errores::$error){

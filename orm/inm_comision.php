@@ -36,6 +36,15 @@ class inm_comision extends _modelo_comision
             return $this->error->error(mensaje: 'Error al validar comision', data: $valida);
         }
 
+        if (!isset($this->registro['descripcion'])) {
+            $this->registro['descripcion'] = $this->registro['em_empleado_id'] . '-' . $this->registro['inm_periodo_comision_id'];
+            $this->registro['descripcion'] .= '-' . $this->registro['inm_conf_comision_id'] . '-' . $this->registro['monto_pago'];
+        }
+
+        if (!isset($this->registro['codigo'])) {
+            $this->registro['codigo'] = $this->registro['descripcion'] . '-' . rand(1000, 9999);
+        }
+
         $resultado = parent::alta_bd(keys_integra_ds: $keys_integra_ds);
         if (errores::$error) {
             return $this->error->error(mensaje: 'Error al insertar comision', data: $resultado);

@@ -81,11 +81,29 @@ class inm_bitacora_status_comprador extends _modelo_parent{
             return $this->error->error(mensaje: 'Error al obtener status de comprador', data: $r_status_comprador);
         }
 
-        /*if ($r_status_comprador['inm_status_comprador_descripcion'] === 'COTEJADO') {
+        if ($r_status_comprador['inm_status_comprador_descripcion'] === 'COTEJADO') {
             $r_inm_comprador = (new inm_comprador(link: $this->link))->registro(
                 registro_id: $this->registro['inm_comprador_id']);
             if (errores::$error) {
                 return $this->error->error(mensaje: 'Error al obtener comprador', data: $r_inm_comprador);
+            }
+
+            $filtro_conf_emp = [
+                'inm_conf_comision_empleado.status' => 'activo',
+                'inm_conf_comision_empleado.cadena_cliente' => 'activo',
+                'inm_tipo_comision.descripcion' => 'VENTAS'
+            ];
+            $r_inm_conf_comison_emp = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                filtro: $filtro_conf_emp);
+            if (errores::$error) {
+                return $this->error->error(mensaje: 'Error al obtener comprador', data: $r_inm_conf_comison_emp);
+            }
+
+            $comisiones_alta = array();
+            foreach ($r_inm_conf_comison_emp->registros as $conf_cadena) {
+                $comisiones_alta[] = array(
+                    'em_empleado_id' => $conf_cadena['em_empleado_id'],
+                    'config_comision' => $conf_cadena);
             }
 
             $agente_ids = array_unique(array_filter(array(
@@ -104,9 +122,44 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                         data: $r_com_agente);
                 }
 
+                $filtro_conf_emp = [
+                    'em_empleado.id' => $r_com_agente->registros[0]['em_empleado_id'],
+                    'inm_conf_comision_empleado.status' => 'activo',
+                    'inm_conf_comision_empleado.cadena_cliente' => 'inactivo',
+                    'inm_tipo_comision.descripcion' => 'VENTAS'
+                ];
+                $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                    filtro: $filtro_conf_emp);
+                if (errores::$error) {
+                    return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
+                        data: $r_conf_agente);
+                }
+
+                if ($r_conf_agente->n_registros <= 0) {
+                    return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
+                        data: $r_conf_agente);
+                }
+
+                $comisiones_alta[] = array(
+                    'em_empleado_id' => $r_com_agente->registros[0]['em_empleado_id'],
+                    'config_comision' => $r_conf_agente->registros[0]);
+            }
+
+            $empleados_procesados = array();
+            foreach ($comisiones_alta as $comision_alta) {
+                $em_empleado_id = $comision_alta['em_empleado_id'];
+                $config_comision = $comision_alta['config_comision'];
+
+                $llave_proc = $em_empleado_id.'_'.$config_comision['inm_conf_comision_id'];
+                if (isset($empleados_procesados[$llave_proc])) {
+                    continue;
+                }
+                $empleados_procesados[$llave_proc] = true;
+
                 $filtro_exi = array(
                     'inm_comprador.id' => $this->registro['inm_comprador_id'],
-                    'em_empleado.id' => $r_com_agente->registros[0]['em_empleado_id']
+                    'em_empleado.id' => $comision_alta['em_empleado_id'],
+                    'inm_conf_comision.id' => $config_comision['inm_conf_comision_id']
                 );
                 $existe = (new inm_rel_comision_comprador(link: $this->link))->existe(filtro: $filtro_exi);
                 if (errores::$error) {
@@ -115,19 +168,6 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                 }
 
                 if (!$existe) {
-                    $filtro_conf_comision = array(
-                        'com_tipo_agente.id' => $r_com_agente->registros[0]['com_tipo_agente_id']);
-                    $r_inm_conf_comision = (new inm_conf_comision(link: $this->link))
-                        ->filtro_and(filtro: $filtro_conf_comision);
-                    if (errores::$error) {
-                        return $this->error->error(mensaje: 'Error al obtener configuracion comision',
-                            data: $r_inm_conf_comision);
-                    }
-                    if ($r_inm_conf_comision->n_registros <= 0) {
-                        return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
-                            data: $r_inm_conf_comision);
-                    }
-                    $config_comision = $r_inm_conf_comision->registros[0];
 
                     $fecha = date('Y-m-d');
                     $filtro_rango_peri = array(
@@ -138,14 +178,15 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                         )
                     );
                     $filtro_periodo = array(
-                        'inm_periodo_comision.inm_conf_comision_id' =>
-                            $config_comision['inm_conf_comision_id']
+                        'inm_tipo_comision.id' =>
+                            $config_comision['inm_tipo_comision_id']
                     );
                     $r_inm_periodo_comision = (new inm_periodo_comision(link: $this->link))->filtro_and(
                         filtro: $filtro_periodo, filtro_rango: $filtro_rango_peri, limit: 1);
                     if (errores::$error) {
                         return $this->error->error(mensaje: 'Error al obtener periodos', data: $r_inm_periodo_comision);
                     }
+
                     if ($r_inm_periodo_comision->n_registros <= 0) {
                         return $this->error->error(mensaje: 'Error no existe periodo vigente para la configuracion',
                             data: $r_inm_periodo_comision);
@@ -158,23 +199,13 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                         return $this->error->error(mensaje: 'Error al obtener status de comision',
                             data: $r_inm_status_comision);
                     }
+
                     if ($r_inm_status_comision->n_registros <= 0) {
                         return $this->error->error(mensaje: 'Error no existe status CALCULADA',
                             data: $r_inm_status_comision);
                     }
 
-                    $filtro_firma = array('inm_comprador.id' => $this->registro['inm_comprador_id']);
-                    $r_inm_firma = (new inm_firma(link: $this->link))->filtro_and(filtro: $filtro_firma);
-                    if (errores::$error) {
-                        return $this->error->error(mensaje: 'Error al obtener firma de comprador',
-                            data: $r_inm_firma);
-                    }
-                    if ($r_inm_firma->n_registros <= 0) {
-                        return $this->error->error(mensaje: 'Error el comprador no tiene firma registrada',
-                            data: $r_inm_firma);
-                    }
-
-                    $base_comision = $r_inm_firma->registros[0]['inm_firma_pago_precio_compra_venta'];
+                    $base_comision = $r_inm_comprador['inm_comprador_pago_precio_compra_venta'];
                     $porcentaje_pago = (float)($config_comision['inm_conf_comision_porcentaje_pago'] ?? 0);
                     if ($porcentaje_pago > 0) {
                         $monto_pago = (float)$base_comision * ($porcentaje_pago / 100);
@@ -183,7 +214,7 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                     }
 
                     $registro_alta = array();
-                    $registro_alta['em_empleado_id'] = $r_com_agente->registros[0]['em_empleado_id'];
+                    $registro_alta['em_empleado_id'] = $em_empleado_id;
                     $registro_alta['inm_periodo_comision_id'] = $r_inm_periodo_comision->registros[0]['inm_periodo_comision_id'];
                     $registro_alta['inm_conf_comision_id'] = $config_comision['inm_conf_comision_id'];
                     $registro_alta['base_comision'] = $base_comision;
@@ -210,7 +241,7 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                     }
                 }
             }
-        }*/
+        }
 
         return $r_alta_bd;
     }
