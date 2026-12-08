@@ -60,6 +60,22 @@ class inm_prospecto_ubicacion extends _modelo_parent{
 
         $columnas_extra['inm_co_acreditado_razon_social'] = $sql;
 
+        $sql = "( IFNULL ((SELECT
+                        com_agente_cerrador.id 
+                    FROM 
+                        com_agente AS com_agente_cerrador
+                    WHERE  com_agente_cerrador.id = inm_prospecto_ubicacion.com_agente_cerrador_id), -1) )";
+
+        $columnas_extra['com_agente_cerrador_id'] = $sql;
+
+        $sql = "( IFNULL ((SELECT
+                        com_agente_cerrador.descripcion 
+                    FROM 
+                        com_agente AS com_agente_cerrador
+                    WHERE  com_agente_cerrador.id = inm_prospecto_ubicacion.com_agente_cerrador_id), -1) )";
+
+        $columnas_extra['com_agente_cerrador_descripcion'] = $sql;
+
         if(!isset($_SESSION['usuario_id'])){
             $error = (new errores())->error(mensaje: 'Error $_SESSION[usuario_id] no existe',data:  $_SESSION);
             print_r($error);
@@ -329,9 +345,28 @@ class inm_prospecto_ubicacion extends _modelo_parent{
 
         $this->registro['org_sucursal_id']  = -1;
         $this->registro['com_agente_id'] = -1;
-        if($r_agente->n_registros > 0){
+        if($r_agente->n_registros > 0) {
             $this->registro['com_agente_id'] = $r_agente->registros[0]['com_agente_id'];
             $this->registro['org_sucursal_id'] = $r_agente->registros[0]['org_sucursal_id'];
+        }
+
+        if(!isset($this->registro['com_agente_cerrador_id'])){
+            $filtro_cerrador['com_agente.descripcion'] = 'ISAAC MEDINA';
+            $r_agente = (new com_agente(link: $this->link))->filtro_and(filtro: $filtro_cerrador);
+            if(errores::$error){
+                return $this->error->error(mensaje: 'Error al insertar prospecto',data:  $r_agente);
+            }
+
+            if($r_agente->n_registros <= 0) {
+                $filtro_cerrador_pred['com_agente.predeterminado'] = 'activo';
+
+                $r_agente = (new com_agente(link: $this->link))->filtro_and(filtro: $filtro_cerrador_pred);
+                if(errores::$error){
+                    return $this->error->error(mensaje: 'Error al insertar prospecto',data:  $r_agente);
+                }
+            }
+
+            $this->registro['com_agente_cerrador_id'] = $r_agente->registros[0]['com_agente_id'];
         }
 
         /*$entidades = array('inm_prototipo','inm_complemento','inm_estado_vivienda');

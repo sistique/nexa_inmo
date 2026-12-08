@@ -8,6 +8,8 @@
  */
 namespace gamboamartin\inmuebles\controllers;
 
+use gamboamartin\comercial\models\com_agente;
+
 use base\controller\init;
 use config\generales;
 use gamboamartin\banco\models\bn_cuenta;
@@ -4519,6 +4521,21 @@ class controlador_inm_ubicacion extends _ctl_base
         }
 
         $this->inputs->dp_colonia_postal_domicilio_id = $dp_colonia_postal_domicilio_id;
+
+        $modelo = new com_agente(link: $this->link);
+        $columns_ds = array('com_agente_descripcion');
+        $in = array();
+        $in['llave'] = 'com_tipo_agente.descripcion';
+        $in['values'] = array('VENDEDOR','GERENTE VENTAS','PREDETERMINADO');
+        $com_agente_cerrador_id = $this->html->select_catalogo(cols: 2, con_registros: true,
+            id_selected: $this->row_upd->com_agente_cerrador_id, modelo: $modelo, columns_ds: $columns_ds,
+            id_css: 'com_agente_cerrador_id', label: 'Cerrador', name: 'com_agente_cerrador_id', in: $in);
+        if(errores::$error){
+            return $this->retorno_error(mensaje: 'Error al obtener input',data:  $com_agente_cerrador_id,
+                header: $header, ws: $ws);
+        }
+
+        $this->inputs->com_agente_cerrador_id = $com_agente_cerrador_id;
 
         $filtro_ubi['inm_ubicacion.id'] = $this->registro_id;
         $extra_join['dp_colonia_postal'] = array(

@@ -415,6 +415,11 @@ class instalacion
         $columnas->fecha_otorgamiento_credito->tipo_dato = 'DATE';
         $columnas->fecha_otorgamiento_credito->default = '1900-01-01';
 
+        $columnas->com_agente_cerrador_id = new stdClass();
+        $columnas->com_agente_cerrador_id->tipo_dato = 'BIGINT';
+        $columnas->com_agente_cerrador_id->longitud = '100';
+        $columnas->com_agente_cerrador_id->not_null = false;
+
         $add_colums = $init->add_columns(campos: $columnas,table:  'inm_prospecto_ubicacion');
         if(errores::$error){
             return (new errores())->error(mensaje: 'Error al agregar columnas', data:  $add_colums);
@@ -3322,6 +3327,11 @@ class instalacion
         $columnas->n_opiniones_valor = new stdClass();
         $columnas->monto_opinion_promedio = new stdClass();
         $columnas->costo = new stdClass();
+
+        $columnas->com_agente_cerrador_id = new stdClass();
+        $columnas->com_agente_cerrador_id->tipo_dato = 'BIGINT';
+        $columnas->com_agente_cerrador_id->longitud = '100';
+        $columnas->com_agente_cerrador_id->not_null = false;
 
         $add_colums = $init->add_columns(campos: $columnas,table:  __FUNCTION__);
         if(errores::$error){

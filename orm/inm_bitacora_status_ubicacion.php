@@ -81,6 +81,26 @@ class inm_bitacora_status_ubicacion extends _modelo_parent{
             if ($com_agente_id <= 0) {
                 return $this->error->error(mensaje: 'Error la ubicacion no tiene agente asignado', data: $r_ubicacion);
             }
+
+            $filtro_conf_cadena = [
+                'inm_conf_comision_empleado.status' => 'activo',
+                'inm_conf_comision_empleado.cadena_ubicacion' => 'activo',
+                'inm_tipo_comision.descripcion' => 'COMPRAS'
+            ];
+            $r_conf_cadena = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                filtro: $filtro_conf_cadena);
+            if (errores::$error) {
+                return $this->error->error(mensaje: 'Error al obtener configuracion de cadena',
+                    data: $r_conf_cadena);
+            }
+
+            $comisiones_alta = array();
+            foreach ($r_conf_cadena->registros as $conf_cadena) {
+                $comisiones_alta[] = array(
+                    'em_empleado_id' => $conf_cadena['em_empleado_id'],
+                    'config_comision' => $conf_cadena);
+            }
+
             $filtro_agente_empleado = array('com_agente.id' => $com_agente_id);
             $r_agente_empleado = (new inm_rel_agente_empleado(link: $this->link))
                 ->filtro_and(filtro: $filtro_agente_empleado);
@@ -93,92 +113,119 @@ class inm_bitacora_status_ubicacion extends _modelo_parent{
                     data: $r_agente_empleado);
             }
 
-            $filtro_comision_existente = array(
-                'inm_ubicacion.id' => $this->registro['inm_ubicacion_id'],
-                'em_empleado.id' => $r_agente_empleado->registros[0]['em_empleado_id']
-            );
-            $existe_comision = (new inm_rel_comision_ubicacion(link: $this->link))
-                ->existe(filtro: $filtro_comision_existente);
+            $em_empleado_agente_id = $r_agente_empleado->registros[0]['em_empleado_id'];
+            $filtro_conf_agente = [
+                'em_empleado.id' => $em_empleado_agente_id,
+                'inm_conf_comision_empleado.status' => 'activo',
+                'inm_conf_comision_empleado.cadena_ubicacion' => 'inactivo',
+                'inm_tipo_comision.descripcion' => 'COMPRAS'
+            ];
+            $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                filtro: $filtro_conf_agente);
             if (errores::$error) {
-                return $this->error->error(mensaje: 'Error al validar relacion de comision',
-                    data: $existe_comision);
+                return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
+                    data: $r_conf_agente);
             }
+            if ($r_conf_agente->n_registros <= 0) {
+                return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
+                    data: $r_conf_agente);
+            }
+            $comisiones_alta[] = array(
+                'em_empleado_id' => $em_empleado_agente_id,
+                'config_comision' => $r_conf_agente->registros[0]);
 
-            if (!$existe_comision) {
-                $filtro_configuracion = array(
-                    'com_tipo_agente.id' => $r_agente_empleado->registros[0]['com_tipo_agente_id']
-                );
-                $r_configuracion = (new inm_conf_comision(link: $this->link))
-                    ->filtro_and(filtro: $filtro_configuracion);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al obtener configuracion de comision',
-                        data: $r_configuracion);
-                }
-                if ($r_configuracion->n_registros <= 0) {
-                    return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
-                        data: $r_configuracion);
-                }
-                $config_comision = $r_configuracion->registros[0];
+            $base_comision = (float)($r_ubicacion['inm_ubicacion_costo'] ?? 0);
+            $procesados = array();
+            foreach ($comisiones_alta as $comision_alta) {
+                $em_empleado_id = $comision_alta['em_empleado_id'];
+                $config_comision = $comision_alta['config_comision'];
 
-                $fecha = date('Y-m-d');
-                $filtro_rango_periodo = array(
-                    $fecha => array(
-                        'valor1' => 'inm_periodo_comision.fecha_inicial',
-                        'valor2' => 'inm_periodo_comision.fecha_final',
-                        'valor_campo' => true
-                    )
-                );
-                $filtro_periodo = array(
-                    'inm_periodo_comision.inm_conf_comision_id' => $config_comision['inm_conf_comision_id']
-                );
-                $r_periodo = (new inm_periodo_comision(link: $this->link))->filtro_and(
-                    filtro: $filtro_periodo, filtro_rango: $filtro_rango_periodo, limit: 1);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al obtener periodo de comision', data: $r_periodo);
+                $llave_proc = $em_empleado_id.'_'.$config_comision['inm_conf_comision_id'];
+                if (isset($procesados[$llave_proc])) {
+                    continue;
                 }
-                if ($r_periodo->n_registros <= 0) {
-                    return $this->error->error(mensaje: 'Error no existe periodo vigente para la configuracion',
-                        data: $r_periodo);
+                $procesados[$llave_proc] = true;
+
+                $filtro_comision_existente = array(
+                    'inm_ubicacion.id' => $this->registro['inm_ubicacion_id'],
+                    'em_empleado.id' => $em_empleado_id,
+                    'inm_comision.inm_conf_comision_id' => $config_comision['inm_conf_comision_id']
+                );
+                $existe_comision = (new inm_rel_comision_ubicacion(link: $this->link))
+                    ->existe(filtro: $filtro_comision_existente);
+                if (errores::$error) {
+                    return $this->error->error(mensaje: 'Error al validar relacion de comision',
+                        data: $existe_comision);
                 }
 
-                $filtro_status_comision = array('inm_status_comision.descripcion' => 'CALCULADA');
-                $r_status_comision = (new inm_status_comision(link: $this->link))
-                    ->filtro_and(filtro: $filtro_status_comision);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al obtener status de comision',
-                        data: $r_status_comision);
-                }
-                if ($r_status_comision->n_registros <= 0) {
-                    return $this->error->error(mensaje: 'Error no existe status CALCULADA',
-                        data: $r_status_comision);
-                }
+                if (!$existe_comision) {
+                    $fecha = date('Y-m-d');
+                    $filtro_rango_periodo = array(
+                        $fecha => array(
+                            'valor1' => 'inm_periodo_comision.fecha_inicial',
+                            'valor2' => 'inm_periodo_comision.fecha_final',
+                            'valor_campo' => true
+                        )
+                    );
+                    $filtro_periodo = array(
+                        'inm_tipo_comision.id' => $config_comision['inm_tipo_comision_id']
+                    );
+                    $r_periodo = (new inm_periodo_comision(link: $this->link))->filtro_and(
+                        filtro: $filtro_periodo, filtro_rango: $filtro_rango_periodo, limit: 1);
+                    if (errores::$error) {
+                        return $this->error->error(mensaje: 'Error al obtener periodo de comision', data: $r_periodo);
+                    }
+                    if ($r_periodo->n_registros <= 0) {
+                        return $this->error->error(mensaje: 'Error no existe periodo vigente para la configuracion',
+                            data: $r_periodo);
+                    }
 
-                $registro_comision = array(
-                    'em_empleado_id' => $r_agente_empleado->registros[0]['em_empleado_id'],
-                    'inm_periodo_comision_id' => $r_periodo->registros[0]['inm_periodo_comision_id'],
-                    'inm_conf_comision_id' => $config_comision['inm_conf_comision_id'],
-                    'inm_status_comision_id' => $r_status_comision->registros[0]['inm_status_comision_id'],
-                    'base_comision' => 0,
-                    'monto_pago' => (float)($config_comision['inm_conf_comision_monto_pago_fijo'] ?? 0)
-                );
-                $r_comision = (new inm_comision(link: $this->link))->alta_registro(registro: $registro_comision);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al insertar comision', data: $r_comision);
-                }
-                if ($r_comision->registro_id <= 0) {
-                    return $this->error->error(mensaje: 'Error no se obtuvo id de la comision insertada',
-                        data: $r_comision);
-                }
+                    $filtro_status_comision = array('inm_status_comision.descripcion' => 'CALCULADA');
+                    $r_status_comision = (new inm_status_comision(link: $this->link))
+                        ->filtro_and(filtro: $filtro_status_comision);
+                    if (errores::$error) {
+                        return $this->error->error(mensaje: 'Error al obtener status de comision',
+                            data: $r_status_comision);
+                    }
+                    if ($r_status_comision->n_registros <= 0) {
+                        return $this->error->error(mensaje: 'Error no existe status CALCULADA',
+                            data: $r_status_comision);
+                    }
 
-                $registro_relacion = array(
-                    'inm_ubicacion_id' => $this->registro['inm_ubicacion_id'],
-                    'inm_comision_id' => $r_comision->registro_id
-                );
-                $r_relacion_comision = (new inm_rel_comision_ubicacion(link: $this->link))
-                    ->alta_registro(registro: $registro_relacion);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al relacionar comision con ubicacion',
-                        data: $r_relacion_comision);
+                    $porcentaje_pago = (float)($config_comision['inm_conf_comision_porcentaje_pago'] ?? 0);
+                    if ($porcentaje_pago > 0) {
+                        $monto_pago = $base_comision * ($porcentaje_pago / 100);
+                    } else {
+                        $monto_pago = (float)($config_comision['inm_conf_comision_monto_pago_fijo'] ?? 0);
+                    }
+
+                    $registro_comision = array(
+                        'em_empleado_id' => $em_empleado_id,
+                        'inm_periodo_comision_id' => $r_periodo->registros[0]['inm_periodo_comision_id'],
+                        'inm_conf_comision_id' => $config_comision['inm_conf_comision_id'],
+                        'inm_status_comision_id' => $r_status_comision->registros[0]['inm_status_comision_id'],
+                        'base_comision' => $base_comision,
+                        'monto_pago' => $monto_pago
+                    );
+                    $r_comision = (new inm_comision(link: $this->link))->alta_registro(registro: $registro_comision);
+                    if (errores::$error) {
+                        return $this->error->error(mensaje: 'Error al insertar comision', data: $r_comision);
+                    }
+                    if ($r_comision->registro_id <= 0) {
+                        return $this->error->error(mensaje: 'Error no se obtuvo id de la comision insertada',
+                            data: $r_comision);
+                    }
+
+                    $registro_relacion = array(
+                        'inm_ubicacion_id' => $this->registro['inm_ubicacion_id'],
+                        'inm_comision_id' => $r_comision->registro_id
+                    );
+                    $r_relacion_comision = (new inm_rel_comision_ubicacion(link: $this->link))
+                        ->alta_registro(registro: $registro_relacion);
+                    if (errores::$error) {
+                        return $this->error->error(mensaje: 'Error al relacionar comision con ubicacion',
+                            data: $r_relacion_comision);
+                    }
                 }
             }
         }

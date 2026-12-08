@@ -105,6 +105,22 @@ class inm_ubicacion extends _inm_ubicaciones {
 
         $columnas_extra['inm_co_acreditado_razon_social'] = $sql;
 
+        $sql = "( IFNULL ((SELECT
+                        com_agente_cerrador.id 
+                    FROM 
+                        com_agente AS com_agente_cerrador
+                    WHERE  com_agente_cerrador.id = inm_ubicacion.com_agente_cerrador_id), -1) )";
+
+        $columnas_extra['com_agente_cerrador_id'] = $sql;
+
+        $sql = "( IFNULL ((SELECT
+                        com_agente_cerrador.descripcion 
+                    FROM 
+                        com_agente AS com_agente_cerrador
+                    WHERE  com_agente_cerrador.id = inm_ubicacion.com_agente_cerrador_id), -1) )";
+
+        $columnas_extra['com_agente_cerrador_descripcion'] = $sql;
+
         $sub_querys = array();
         $renombres= array();
 
