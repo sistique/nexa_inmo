@@ -224,6 +224,12 @@ class _ubicacion{
         }
         $data_row->org_sucursal_id = $org_sucursal_id;
         
+        $inm_tipo_compra_id = $modelo_preferido->id_preferido_detalle(entidad_preferida: 'inm_tipo_compra');
+        if(errores::$error){
+            return $this->error->error(mensaje: 'Error al obtener inm_tipo_compra_id', data:  $inm_tipo_compra_id);
+        }
+        $data_row->inm_tipo_compra_id = $inm_tipo_compra_id;
+
         return $data_row;
     }
 
