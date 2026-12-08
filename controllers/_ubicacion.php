@@ -595,7 +595,7 @@ class _ubicacion{
 
         $columns_ds = array();
         $columns_ds[] = 'org_sucursal_descripcion';
-        $keys_selects = $controler->key_select(cols: 4, con_registros: true,filtro:  array(),
+        $keys_selects = $controler->key_select(cols: 3, con_registros: true,filtro:  array(),
             key: 'org_sucursal_id', keys_selects: $keys_selects,
             id_selected: $data_row->org_sucursal_id, label: 'Empresa',
             columns_ds: $columns_ds);
@@ -624,7 +624,7 @@ class _ubicacion{
         $columns_ds = array('com_agente_descripcion');
         $in = array('llave'=>'com_tipo_agente.descripcion',
             'values'=>array('PREDETERMINADO','COMPRADOR', 'PROSPECTADOR', 'GERENTE PROSPECCION'));
-        $keys_selects = $controler->key_select(cols: 4, con_registros: true,filtro: $filtro_agente,
+        $keys_selects = $controler->key_select(cols: 3, con_registros: true,filtro: $filtro_agente,
             key: 'com_agente_id', keys_selects: $keys_selects, id_selected: $data_row->com_agente_id, label: 'Agente',
             columns_ds: $columns_ds, in: $in, required: false);
         if(errores::$error){
@@ -633,8 +633,9 @@ class _ubicacion{
 
 
         $columns_ds = array('inm_tipo_compra_descripcion');
-        $keys_selects = $controler->key_select(cols: 4, con_registros: true,filtro:  array(), key: 'inm_tipo_compra_id',
-            keys_selects: $keys_selects, id_selected: $data_row->inm_tipo_compra_id, label: 'Estado Vivienda', columns_ds : $columns_ds);
+        $keys_selects = $controler->key_select(cols: 3, con_registros: true,filtro:  array(), key: 'inm_tipo_compra_id',
+            keys_selects: $keys_selects, id_selected: $data_row->inm_tipo_compra_id, label: 'Tipo de Compra',
+            columns_ds : $columns_ds);
         if(errores::$error){
             return $this->error->error(mensaje: 'Error al maquetar key_selects',data:  $keys_selects);
         }

@@ -101,38 +101,45 @@ class inm_bitacora_status_ubicacion extends _modelo_parent{
                     'config_comision' => $conf_cadena);
             }
 
-            $filtro_agente_empleado = array('com_agente.id' => $com_agente_id);
-            $r_agente_empleado = (new inm_rel_agente_empleado(link: $this->link))
-                ->filtro_and(filtro: $filtro_agente_empleado);
-            if (errores::$error) {
-                return $this->error->error(mensaje: 'Error al obtener empleado de agente',
-                    data: $r_agente_empleado);
-            }
-            if ($r_agente_empleado->n_registros <= 0) {
-                return $this->error->error(mensaje: 'Error el agente no tiene empleado relacionado',
-                    data: $r_agente_empleado);
-            }
+            $agente_ids = array_unique(array_filter(array(
+                $com_agente_id,
+                (int)($r_ubicacion['com_agente_cerrador_id'] ?? 0)
+            ), static fn(int $id): bool => $id > 0));
 
-            $em_empleado_agente_id = $r_agente_empleado->registros[0]['em_empleado_id'];
-            $filtro_conf_agente = [
-                'em_empleado.id' => $em_empleado_agente_id,
-                'inm_conf_comision_empleado.status' => 'activo',
-                'inm_conf_comision_empleado.cadena_ubicacion' => 'inactivo',
-                'inm_tipo_comision.descripcion' => 'COMPRAS'
-            ];
-            $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
-                filtro: $filtro_conf_agente);
-            if (errores::$error) {
-                return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
-                    data: $r_conf_agente);
+            foreach ($agente_ids as $agente_id) {
+                $filtro_agente_empleado = array('com_agente.id' => $agente_id);
+                $r_agente_empleado = (new inm_rel_agente_empleado(link: $this->link))
+                    ->filtro_and(filtro: $filtro_agente_empleado);
+                if (errores::$error) {
+                    return $this->error->error(mensaje: 'Error al obtener empleado de agente',
+                        data: $r_agente_empleado);
+                }
+                if ($r_agente_empleado->n_registros <= 0) {
+                    return $this->error->error(mensaje: 'Error el agente no tiene empleado relacionado',
+                        data: $r_agente_empleado);
+                }
+
+                $em_empleado_agente_id = $r_agente_empleado->registros[0]['em_empleado_id'];
+                $filtro_conf_agente = [
+                    'em_empleado.id' => $em_empleado_agente_id,
+                    'inm_conf_comision_empleado.status' => 'activo',
+                    'inm_conf_comision_empleado.cadena_ubicacion' => 'inactivo',
+                    'inm_tipo_comision.descripcion' => 'COMPRAS'
+                ];
+                $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                    filtro: $filtro_conf_agente);
+                if (errores::$error) {
+                    return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
+                        data: $r_conf_agente);
+                }
+                if ($r_conf_agente->n_registros <= 0) {
+                    return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
+                        data: $r_conf_agente);
+                }
+                $comisiones_alta[] = array(
+                    'em_empleado_id' => $em_empleado_agente_id,
+                    'config_comision' => $r_conf_agente->registros[0]);
             }
-            if ($r_conf_agente->n_registros <= 0) {
-                return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
-                    data: $r_conf_agente);
-            }
-            $comisiones_alta[] = array(
-                'em_empleado_id' => $em_empleado_agente_id,
-                'config_comision' => $r_conf_agente->registros[0]);
 
             $base_comision = (float)($r_ubicacion['inm_ubicacion_costo'] ?? 0);
             $procesados = array();

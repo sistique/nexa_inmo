@@ -3109,8 +3109,8 @@ class controlador_inm_prospecto_ubicacion extends _ctl_formato
         $columns_ds = array('com_agente_descripcion');
         $in = array();
         $in['llave'] = 'com_tipo_agente.descripcion';
-        $in['values'] = array('VENDEDOR','GERENTE VENTAS','PREDETERMINADO');
-        $com_agente_cerrador_id = $this->html->select_catalogo(cols: 2, con_registros: true,
+        $in['values'] = array('COMPRADOR','PREDETERMINADO');
+        $com_agente_cerrador_id = $this->html->select_catalogo(cols: 3, con_registros: true,
             id_selected: $this->row_upd->com_agente_cerrador_id, modelo: $modelo, columns_ds: $columns_ds,
             id_css: 'com_agente_cerrador_id', label: 'Cerrador', name: 'com_agente_cerrador_id', in: $in);
         if(errores::$error){
