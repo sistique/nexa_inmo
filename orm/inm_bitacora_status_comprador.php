@@ -117,32 +117,36 @@ class inm_bitacora_status_comprador extends _modelo_parent{
                 if (errores::$error) {
                     return $this->error->error(mensaje: 'Error al obtener agente', data: $r_com_agente);
                 }
+
                 if ($r_com_agente->n_registros <= 0) {
                     return $this->error->error(mensaje: 'Error el agente no tiene empleado relacionado',
                         data: $r_com_agente);
                 }
 
-                $filtro_conf_emp = [
-                    'em_empleado.id' => $r_com_agente->registros[0]['em_empleado_id'],
-                    'inm_conf_comision_empleado.status' => 'activo',
-                    'inm_conf_comision_empleado.cadena_cliente' => 'inactivo',
-                    'inm_tipo_comision.descripcion' => 'VENTAS'
-                ];
-                $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
-                    filtro: $filtro_conf_emp);
-                if (errores::$error) {
-                    return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
-                        data: $r_conf_agente);
-                }
+                if ($r_com_agente->registros[0]['em_empleado_descripcion'] !== 'PREDETERMINADO') {
+                    $filtro_conf_emp = [
+                        'em_empleado.id' => $r_com_agente->registros[0]['em_empleado_id'],
+                        'inm_conf_comision_empleado.status' => 'activo',
+                        'inm_conf_comision_empleado.cadena_cliente' => 'inactivo',
+                        'inm_tipo_comision.descripcion' => 'VENTAS'
+                    ];
 
-                if ($r_conf_agente->n_registros <= 0) {
-                    return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
-                        data: $r_conf_agente);
-                }
+                    $r_conf_agente = (new inm_conf_comision_empleado(link: $this->link))->filtro_and(
+                        filtro: $filtro_conf_emp);
+                    if (errores::$error) {
+                        return $this->error->error(mensaje: 'Error al obtener configuracion de agente',
+                            data: $r_conf_agente);
+                    }
 
-                $comisiones_alta[] = array(
-                    'em_empleado_id' => $r_com_agente->registros[0]['em_empleado_id'],
-                    'config_comision' => $r_conf_agente->registros[0]);
+                    if ($r_conf_agente->n_registros <= 0) {
+                        return $this->error->error(mensaje: 'Error no existe configuracion para el tipo de agente',
+                            data: $r_conf_agente);
+                    }
+
+                    $comisiones_alta[] = array(
+                        'em_empleado_id' => $r_com_agente->registros[0]['em_empleado_id'],
+                        'config_comision' => $r_conf_agente->registros[0]);
+                }
             }
 
             $empleados_procesados = array();
