@@ -52,6 +52,7 @@ use gamboamartin\inmuebles\models\_upd_prospecto;
 use gamboamartin\inmuebles\models\inm_avaluo;
 use gamboamartin\inmuebles\models\inm_beneficiario;
 use gamboamartin\inmuebles\models\inm_bitacora_status_comprador;
+use gamboamartin\inmuebles\models\inm_comision;
 use gamboamartin\inmuebles\models\inm_comprador;
 use gamboamartin\inmuebles\models\inm_conf_docs_comprador;
 use gamboamartin\inmuebles\models\inm_conf_docs_ubicacion;
@@ -71,6 +72,7 @@ use gamboamartin\inmuebles\models\inm_rel_efectivo_comprador;
 use gamboamartin\inmuebles\models\inm_rel_referencia_comprador;
 use gamboamartin\inmuebles\models\inm_rel_referencia_prospecto;
 use gamboamartin\inmuebles\models\inm_rel_cliente_valuador;
+use gamboamartin\inmuebles\models\inm_rel_comision_comprador;
 use gamboamartin\inmuebles\models\inm_rel_comprador_com_cliente;
 use gamboamartin\inmuebles\models\inm_rel_transferencia_comprador;
 use gamboamartin\inmuebles\models\inm_rel_ubi_comp;
@@ -107,6 +109,7 @@ class controlador_inm_comprador extends _ctl_base {
     public array $buttons_proceso_ubicacion = array();
     public array $inm_clientes_valuadores = array();
     public array $inm_co_acreditados = array();
+    public array $inm_comisiones = array();
     public array $inm_conf_docs_comprador = array();
     public array $etapas = array();
 
@@ -3673,6 +3676,57 @@ class controlador_inm_comprador extends _ctl_base {
 
 
         return $r_modifica;
+    }
+
+    public function comisiones(bool $header, bool $ws = false): array|stdClass
+    {
+        $template = $this->modifica(header: false);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al integrar base', data: $template, header: $header, ws: $ws);
+        }
+
+        $filtro['inm_comprador.id'] = $this->registro_id;
+        $columns_ds = [
+            'inm_comprador_nombre',
+            'inm_comprador_apellido_paterno',
+            'inm_comprador_apellido_materno',
+            'inm_ubicacion_completa'
+        ];
+        $inm_comprador_id = (new inm_comprador_html(html: $this->html_base))->select_inm_comprador_id(
+            cols: 12,con_registros:  true,id_selected:  $this->registro_id,link:  $this->link,filtro: $filtro, columns_ds: $columns_ds);
+        if(errores::$error){
+            return $this->retorno_error(mensaje: 'Error al generar input', data: $inm_comprador_id, header: $header, ws: $ws);
+        }
+        $this->inputs->inm_comprador_id = $inm_comprador_id;
+
+        $rels = (new inm_rel_comision_comprador(link: $this->link))->filtro_and(
+            filtro: array('inm_rel_comision_comprador.inm_comprador_id' => $this->registro_id));
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al obtener comisiones', data: $rels, header: $header,
+                ws: $ws);
+        }
+
+        $modelo_comision = new inm_comision(link: $this->link);
+        $comisiones = array();
+        foreach ($rels->registros as $rel) {
+            $comision = $modelo_comision->registro(registro_id: $rel['inm_comision_id']);
+            if (errores::$error) {
+                return $this->retorno_error(mensaje: 'Error al obtener comision', data: $comision, header: $header,
+                    ws: $ws);
+            }
+            $link_recibo = $this->obj_link->link_con_id(accion: 'genera_recibo_comision', link: $this->link,
+                registro_id: $rel['inm_rel_comision_comprador_id'], seccion: 'inm_rel_comision_comprador');
+            if (errores::$error) {
+                return $this->retorno_error(mensaje: 'Error al generar link', data: $link_recibo, header: $header,
+                    ws: $ws);
+            }
+            $comision['link_recibo'] = $link_recibo;
+            $comisiones[] = $comision;
+        }
+
+        $this->inm_comisiones = $comisiones;
+
+        return $this->inputs;
     }
 
     public function cotejado_bd(bool $header, bool $ws = false)
