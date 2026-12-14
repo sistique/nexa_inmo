@@ -21,6 +21,7 @@ use gamboamartin\direccion_postal\models\dp_estado;
 use gamboamartin\direccion_postal\models\dp_municipio;
 use gamboamartin\documento\models\doc_tipo_documento;
 use gamboamartin\errores\errores;
+use gamboamartin\inmuebles\html\inm_comprador_html;
 use gamboamartin\inmuebles\html\inm_status_ubicacion_html;
 use gamboamartin\inmuebles\html\inm_ubicacion_html;
 use gamboamartin\inmuebles\html\inm_valuador_html;
@@ -49,6 +50,8 @@ use gamboamartin\inmuebles\models\inm_rel_doc_efectivo_ubicacion;
 use gamboamartin\inmuebles\models\inm_rel_doc_transferencia_ubicacion;
 use gamboamartin\inmuebles\models\inm_rel_efectivo_ubicacion;
 use gamboamartin\inmuebles\models\inm_rel_transferencia_ubicacion;
+use gamboamartin\inmuebles\models\inm_comision;
+use gamboamartin\inmuebles\models\inm_rel_comision_ubicacion;
 use gamboamartin\inmuebles\models\inm_rel_ubi_comp;
 use gamboamartin\inmuebles\models\inm_reparacion;
 use gamboamartin\inmuebles\models\inm_status_ubicacion;
@@ -143,6 +146,7 @@ class controlador_inm_ubicacion extends _ctl_base
     public array $imp_compradores = array();
     public array $buttons_proceso_cliente = array();
     public array $cheques = array();
+    public array $inm_comisiones = array();
     public array $transferencias = array();
     public array $efectivos = array();
     public array $fotos = array();
@@ -4097,6 +4101,54 @@ class controlador_inm_ubicacion extends _ctl_base
         return $result;
     }
 
+    public function comisiones(bool $header, bool $ws = false): array|stdClass
+    {
+        $template = $this->modifica(header: false);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al integrar base', data: $template, header: $header, ws: $ws);
+        }
+
+        $filtro['inm_ubicacion.id'] = $this->registro_id;
+        $columns_ds = [
+            'inm_ubicacion_ubicacion_completa'
+        ];
+        $inm_ubicacion_id = (new inm_ubicacion_html(html: $this->html_base))->select_inm_ubicacion_id(
+            cols: 12, con_registros: true, id_selected: $this->registro_id, link: $this->link, columns_ds: $columns_ds, filtro: $filtro);
+        if(errores::$error){
+            return $this->retorno_error(mensaje: 'Error al generar input', data: $inm_ubicacion_id, header: $header, ws: $ws);
+        }
+        $this->inputs->inm_ubicacion_id = $inm_ubicacion_id;
+        
+        $rels = (new inm_rel_comision_ubicacion(link: $this->link))->filtro_and(
+            filtro: array('inm_rel_comision_ubicacion.inm_ubicacion_id' => $this->registro_id));
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al obtener comisiones', data: $rels, header: $header,
+                ws: $ws);
+        }
+
+        $modelo_comision = new inm_comision(link: $this->link);
+        $comisiones = array();
+        foreach ($rels->registros as $rel) {
+            $comision = $modelo_comision->registro(registro_id: $rel['inm_comision_id']);
+            if (errores::$error) {
+                return $this->retorno_error(mensaje: 'Error al obtener comision', data: $comision, header: $header,
+                    ws: $ws);
+            }
+            $link_recibo = $this->obj_link->link_con_id(accion: 'genera_recibo_comision', link: $this->link,
+                registro_id: $rel['inm_rel_comision_ubicacion_id'], seccion: 'inm_rel_comision_ubicacion');
+            if (errores::$error) {
+                return $this->retorno_error(mensaje: 'Error al generar link', data: $link_recibo, header: $header,
+                    ws: $ws);
+            }
+            $comision['link_recibo'] = $link_recibo;
+            $comisiones[] = $comision;
+        }
+
+        $this->inm_comisiones = $comisiones;
+
+        return $this->inputs;
+    }
+
     public function genera_presupuesto(bool $header, bool $ws = false)
     {
         $this->link->beginTransaction();
@@ -4129,7 +4181,7 @@ class controlador_inm_ubicacion extends _ctl_base
             exit;
         }
 
-        return $altas;
+        return $r_altas_presupuesto;
     }
 
     public function get_etapa_actual(bool $header, bool $ws = false)
