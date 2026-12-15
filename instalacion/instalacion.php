@@ -1109,7 +1109,7 @@ class instalacion
             $columnas->$campo = new stdClass();
             $columnas->$campo->tipo_dato = 'DATE';
         }
-        foreach (array('inm_conf_comision_id', 'inm_status_periodo_comision_id') as $campo) {
+        foreach (array('inm_tipo_comision_id', 'inm_status_periodo_comision_id') as $campo) {
             $columnas->$campo = new stdClass();
             $columnas->$campo->tipo_dato = 'BIGINT';
             $columnas->$campo->longitud = '100';
@@ -1122,7 +1122,7 @@ class instalacion
         $out->add_columns = $add_columns;
 
         $foraneas = array(
-            'inm_conf_comision_id' => new stdClass(),
+            'inm_tipo_comision_id' => new stdClass(),
             'inm_status_periodo_comision_id' => new stdClass()
         );
         $foraneas = $init->foraneas(foraneas: $foraneas, table: 'inm_periodo_comision');
@@ -3674,6 +3674,20 @@ class instalacion
         );
         if (errores::$error) {
             return (new errores())->error(mensaje: 'Error al integrar ACL', data: $acl);
+        }
+
+        $alta_accion = (new _adm())->inserta_accion_base(adm_accion_descripcion: 'concentrado',
+            adm_seccion_descripcion: __FUNCTION__, es_view: 'activo', icono: 'bi bi-table', link: $link,
+            lista: 'activo', titulo: 'Concentrado');
+        if (errores::$error) {
+            return (new errores())->error(mensaje: 'Error al insertar accion', data: $alta_accion);
+        }
+
+        $alta_accion = (new _adm())->inserta_accion_base(adm_accion_descripcion: 'detalle',
+            adm_seccion_descripcion: __FUNCTION__, es_view: 'activo', icono: 'bi bi-list-columns-reverse', link: $link,
+            lista: 'activo', titulo: 'Detalle');
+        if (errores::$error) {
+            return (new errores())->error(mensaje: 'Error al insertar accion', data: $alta_accion);
         }
 
         return $out;

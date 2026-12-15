@@ -79,6 +79,165 @@ class inm_periodo_comision extends _modelo_parent
         );
     }
 
+    /**
+     * Concentra por empleado las comisiones del periodo. VENTAS cuenta clientes (inm_rel_comision_comprador)
+     * y COMPRAS cuenta ubicaciones (inm_rel_comision_ubicacion).
+     */
+    public function concentrado(int $inm_periodo_comision_id): array|stdClass
+    {
+        if ($inm_periodo_comision_id <= 0) {
+            return $this->error->error(mensaje: 'Error el id del periodo debe ser mayor a 0',
+                data: $inm_periodo_comision_id);
+        }
+
+        $periodo = $this->registro(registro_id: $inm_periodo_comision_id);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener periodo', data: $periodo);
+        }
+
+        $rel = $this->config_relacion(periodo: $periodo);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener relacion del periodo', data: $rel);
+        }
+        $tipo = $rel['tipo'];
+
+        $consulta = "SELECT em_empleado.id AS em_empleado_id, ";
+        $consulta .= "TRIM(CONCAT_WS(' ', em_empleado.nombre, em_empleado.ap, em_empleado.am)) AS empleado, ";
+        $consulta .= "COUNT(inm_comision.id) AS n_comisiones, SUM(rel.n_relaciones) AS n_relaciones, ";
+        $consulta .= "SUM(inm_comision.base_comision) AS total_base, SUM(inm_comision.monto_pago) AS total_comision ";
+        $consulta .= "FROM inm_comision ";
+        $consulta .= "INNER JOIN em_empleado ON em_empleado.id = inm_comision.em_empleado_id ";
+        $consulta .= "INNER JOIN (SELECT inm_comision_id, COUNT(DISTINCT $rel[campo]) AS n_relaciones ";
+        $consulta .= "FROM $rel[tabla] GROUP BY inm_comision_id) AS rel ON rel.inm_comision_id = inm_comision.id ";
+        $consulta .= "WHERE inm_comision.inm_periodo_comision_id = $inm_periodo_comision_id ";
+        $consulta .= "GROUP BY em_empleado.id, empleado ORDER BY empleado";
+
+        $result = $this->ejecuta_consulta(consulta: $consulta);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener concentrado', data: $result);
+        }
+
+        $total_comision = 0.0;
+        $n_comisiones = 0;
+        $n_relaciones = 0;
+        foreach ($result->registros as $registro) {
+            $total_comision += (float)$registro['total_comision'];
+            $n_comisiones += (int)$registro['n_comisiones'];
+            $n_relaciones += (int)$registro['n_relaciones'];
+        }
+
+        $out = new stdClass();
+        $out->periodo = $periodo;
+        $out->tipo = $tipo;
+        $out->etiqueta_relacion = $rel['etiqueta'];
+        $out->registros = $result->registros;
+        $out->total_comision = $total_comision;
+        $out->n_comisiones = $n_comisiones;
+        $out->n_relaciones = $n_relaciones;
+
+        return $out;
+    }
+
+    /**
+     * Detalle de comisiones del periodo agrupado por empleado, un renglon por cliente (VENTAS) o
+     * ubicacion (COMPRAS) con su configuracion de comision.
+     */
+    public function detalle(int $inm_periodo_comision_id): array|stdClass
+    {
+        if ($inm_periodo_comision_id <= 0) {
+            return $this->error->error(mensaje: 'Error el id del periodo debe ser mayor a 0',
+                data: $inm_periodo_comision_id);
+        }
+
+        $periodo = $this->registro(registro_id: $inm_periodo_comision_id);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener periodo', data: $periodo);
+        }
+
+        $rel = $this->config_relacion(periodo: $periodo);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener relacion del periodo', data: $rel);
+        }
+
+        $joins = "INNER JOIN inm_comprador ON inm_comprador.id = rel.inm_comprador_id ";
+        $nombre = "TRIM(CONCAT_WS(' ', inm_comprador.nombre, inm_comprador.apellido_paterno, ";
+        $nombre .= "inm_comprador.apellido_materno))";
+        if ($rel['tipo'] === 'COMPRAS') {
+            $joins = "INNER JOIN inm_ubicacion ON inm_ubicacion.id = rel.inm_ubicacion_id ";
+            $joins .= "LEFT JOIN dp_colonia_postal ON dp_colonia_postal.id = inm_ubicacion.dp_colonia_postal_id ";
+            $joins .= "LEFT JOIN dp_colonia ON dp_colonia.id = dp_colonia_postal.dp_colonia_id ";
+            $nombre = "TRIM(CONCAT_WS(' ', inm_ubicacion.calle, inm_ubicacion.numero_exterior, ";
+            $nombre .= "inm_ubicacion.numero_interior, dp_colonia.descripcion))";
+        }
+
+        $consulta = "SELECT em_empleado.id AS em_empleado_id, ";
+        $consulta .= "TRIM(CONCAT_WS(' ', em_empleado.nombre, em_empleado.ap, em_empleado.am)) AS empleado, ";
+        $consulta .= "inm_comision.id AS inm_comision_id, rel.id AS rel_id, $nombre AS referencia, ";
+        $consulta .= "inm_conf_comision.descripcion AS configuracion, inm_tipo_comision.descripcion AS tipo, ";
+        $consulta .= "inm_status_comision.descripcion AS status_comision, ";
+        $consulta .= "inm_comision.base_comision / n_rel.n AS base_comision, ";
+        $consulta .= "inm_comision.monto_pago / n_rel.n AS monto_pago ";
+        $consulta .= "FROM inm_comision ";
+        $consulta .= "INNER JOIN em_empleado ON em_empleado.id = inm_comision.em_empleado_id ";
+        $consulta .= "INNER JOIN inm_conf_comision ON inm_conf_comision.id = inm_comision.inm_conf_comision_id ";
+        $consulta .= "INNER JOIN inm_tipo_comision ON inm_tipo_comision.id = inm_conf_comision.inm_tipo_comision_id ";
+        $consulta .= "INNER JOIN inm_status_comision ON inm_status_comision.id = inm_comision.inm_status_comision_id ";
+        $consulta .= "INNER JOIN $rel[tabla] AS rel ON rel.inm_comision_id = inm_comision.id ";
+        $consulta .= "INNER JOIN (SELECT inm_comision_id, COUNT(*) AS n FROM $rel[tabla] GROUP BY inm_comision_id) ";
+        $consulta .= "AS n_rel ON n_rel.inm_comision_id = inm_comision.id ";
+        $consulta .= $joins;
+        $consulta .= "WHERE inm_comision.inm_periodo_comision_id = $inm_periodo_comision_id ";
+        $consulta .= "ORDER BY empleado, referencia, rel.id";
+
+        $result = $this->ejecuta_consulta(consulta: $consulta);
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener detalle', data: $result);
+        }
+
+        $empleados = array();
+        $total_comision = 0.0;
+        $total_base = 0.0;
+        foreach ($result->registros as $registro) {
+            $id = $registro['em_empleado_id'];
+            if (!isset($empleados[$id])) {
+                $empleados[$id] = array('em_empleado_id' => $id, 'empleado' => $registro['empleado'],
+                    'registros' => array(), 'total_base' => 0.0, 'total_comision' => 0.0);
+            }
+            $empleados[$id]['registros'][] = $registro;
+            $empleados[$id]['total_base'] += (float)$registro['base_comision'];
+            $empleados[$id]['total_comision'] += (float)$registro['monto_pago'];
+            $total_base += (float)$registro['base_comision'];
+            $total_comision += (float)$registro['monto_pago'];
+        }
+
+        $out = new stdClass();
+        $out->periodo = $periodo;
+        $out->tipo = $rel['tipo'];
+        $out->etiqueta_relacion = $rel['etiqueta'];
+        $out->empleados = array_values($empleados);
+        $out->total_base = $total_base;
+        $out->total_comision = $total_comision;
+
+        return $out;
+    }
+
+    private function config_relacion(array $periodo): array
+    {
+        $tipo = strtoupper(trim((string)$periodo['inm_tipo_comision_descripcion']));
+        $relaciones = array(
+            'VENTAS' => array('tabla' => 'inm_rel_comision_comprador', 'campo' => 'inm_comprador_id',
+                'etiqueta' => 'Clientes'),
+            'COMPRAS' => array('tabla' => 'inm_rel_comision_ubicacion', 'campo' => 'inm_ubicacion_id',
+                'etiqueta' => 'Ubicaciones')
+        );
+        if (!isset($relaciones[$tipo])) {
+            return $this->error->error(
+                mensaje: 'Error el tipo de comision del periodo debe ser VENTAS o COMPRAS', data: $tipo);
+        }
+        $relaciones[$tipo]['tipo'] = $tipo;
+        return $relaciones[$tipo];
+    }
+
     private function integra_descripcion_periodo(array $registro): array
     {
         $keys = array('fecha_inicial', 'fecha_final');

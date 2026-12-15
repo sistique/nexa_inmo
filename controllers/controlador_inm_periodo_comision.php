@@ -13,6 +13,9 @@ use stdClass;
 
 class controlador_inm_periodo_comision extends _ctl_base
 {
+    public stdClass $concentrado;
+    public stdClass $detalle;
+
     public function __construct(
         PDO $link,
         html $html = new \gamboamartin\template_1\html(),
@@ -21,6 +24,7 @@ class controlador_inm_periodo_comision extends _ctl_base
         $modelo = new inm_periodo_comision(link: $link);
         $html_ = new inm_periodo_comision_html(html: $html);
         $obj_link = new links_menu(link: $link, registro_id: $this->registro_id);
+
         $datatables = $this->init_datatable();
         if (errores::$error) {
             $error = $this->errores->error(mensaje: 'Error al inicializar datatable', data: $datatables);
@@ -89,7 +93,7 @@ class controlador_inm_periodo_comision extends _ctl_base
         $keys->inputs = array();
         $keys->selects = array();
         $init_data = array(
-            'inm_conf_comision' => 'gamboamartin\\inmuebles',
+            'inm_tipo_comision' => 'gamboamartin\\inmuebles',
             'inm_status_periodo_comision' => 'gamboamartin\\inmuebles'
         );
 
@@ -114,7 +118,7 @@ class controlador_inm_periodo_comision extends _ctl_base
         }
 
         $keys_selects = $this->keys_selects(
-            id_conf_comision: (int)$this->row_upd->inm_conf_comision_id,
+            id_conf_comision: (int)$this->row_upd->inm_tipo_comision_id,
             id_status: (int)$this->row_upd->inm_status_periodo_comision_id
         );
         if (errores::$error) {
@@ -150,13 +154,49 @@ class controlador_inm_periodo_comision extends _ctl_base
         return $r_modifica;
     }
 
+    public function concentrado(bool $header, bool $ws = false): array|stdClass
+    {
+        $template = $this->modifica(header: false);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al integrar base', data: $template, header: $header, ws: $ws);
+        }
+
+        $concentrado = $this->modelo->concentrado(inm_periodo_comision_id: $this->registro_id);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al obtener concentrado', data: $concentrado,
+                header: $header, ws: $ws);
+        }
+
+        $this->concentrado = $concentrado;
+
+        return $concentrado;
+    }
+
+    public function detalle(bool $header, bool $ws = false): array|stdClass
+    {
+        $template = $this->modifica(header: false);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al integrar base', data: $template, header: $header, ws: $ws);
+        }
+
+        $detalle = $this->modelo->detalle(inm_periodo_comision_id: $this->registro_id);
+        if (errores::$error) {
+            return $this->retorno_error(mensaje: 'Error al obtener detalle', data: $detalle, header: $header,
+                ws: $ws);
+        }
+
+        $this->detalle = $detalle;
+
+        return $detalle;
+    }
+
     private function keys_selects(int $id_conf_comision, int $id_status): array
     {
         $keys_selects = $this->key_select(
             cols: 6,
             con_registros: true,
             filtro: array(),
-            key: 'inm_conf_comision_id',
+            key: 'inm_tipo_comision_id',
             keys_selects: array(),
             id_selected: $id_conf_comision,
             label: 'Configuracion de Comision'
@@ -205,14 +245,14 @@ class controlador_inm_periodo_comision extends _ctl_base
         $columns['inm_periodo_comision_fecha_inicial']['titulo'] = 'Fecha Inicial';
         $columns['inm_periodo_comision_fecha_final']['titulo'] = 'Fecha Final';
         $columns['inm_periodo_comision_fecha_pago']['titulo'] = 'Fecha de Pago';
-        $columns['inm_conf_comision_descripcion']['titulo'] = 'Configuracion';
+        $columns['inm_tipo_comision_descripcion']['titulo'] = 'Tipo de Comisión';
         $columns['inm_status_periodo_comision_descripcion']['titulo'] = 'Estatus';
         $filtro = array(
             'inm_periodo_comision.id',
             'inm_periodo_comision.fecha_inicial',
             'inm_periodo_comision.fecha_final',
             'inm_periodo_comision.fecha_pago',
-            'inm_conf_comision.descripcion',
+            'inm_tipo_comision.descripcion',
             'inm_status_periodo_comision.descripcion'
         );
 
