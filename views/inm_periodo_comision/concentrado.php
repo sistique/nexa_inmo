@@ -18,7 +18,7 @@
                         Periodo <?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_inicial']); ?>
                         al <?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_final']); ?>
                         — <?php echo htmlspecialchars($c->tipo); ?>
-                        (pago: <?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_pago']); ?>)
+                        (Fecha de pago: <?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_pago']); ?>)
                     </h4>
                     <div class="table table-responsive">
                         <table class="table table-striped">
@@ -27,7 +27,6 @@
                                 <th>Empleado</th>
                                 <th>Comisiones</th>
                                 <th><?php echo htmlspecialchars($c->etiqueta_relacion); ?></th>
-                                <th>Base</th>
                                 <th>Total Comision</th>
                             </tr>
                             </thead>
@@ -37,7 +36,6 @@
                                     <td><?php echo htmlspecialchars($registro['empleado']); ?></td>
                                     <td><?php echo (int)$registro['n_comisiones']; ?></td>
                                     <td><?php echo (int)$registro['n_relaciones']; ?></td>
-                                    <td>$<?php echo number_format((float)$registro['total_base'], 2); ?></td>
                                     <td>$<?php echo number_format((float)$registro['total_comision'], 2); ?></td>
                                 </tr>
                             <?php } ?>
@@ -47,7 +45,6 @@
                                 <th>Total</th>
                                 <th><?php echo $c->n_comisiones; ?></th>
                                 <th><?php echo $c->n_relaciones; ?></th>
-                                <th></th>
                                 <th>$<?php echo number_format($c->total_comision, 2); ?></th>
                             </tr>
                             </tfoot>

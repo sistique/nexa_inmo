@@ -4,6 +4,7 @@ namespace gamboamartin\inmuebles\models;
 
 use base\orm\_modelo_parent;
 use gamboamartin\errores\errores;
+use gamboamartin\nomina\models\em_empleado;
 use PDO;
 use stdClass;
 
@@ -101,29 +102,43 @@ class inm_periodo_comision extends _modelo_parent
         }
         $tipo = $rel['tipo'];
 
-        $consulta = "SELECT em_empleado.id AS em_empleado_id, ";
-        $consulta .= "TRIM(CONCAT_WS(' ', em_empleado.nombre, em_empleado.ap, em_empleado.am)) AS empleado, ";
-        $consulta .= "COUNT(inm_comision.id) AS n_comisiones, SUM(rel.n_relaciones) AS n_relaciones, ";
-        $consulta .= "SUM(inm_comision.base_comision) AS total_base, SUM(inm_comision.monto_pago) AS total_comision ";
-        $consulta .= "FROM inm_comision ";
-        $consulta .= "INNER JOIN em_empleado ON em_empleado.id = inm_comision.em_empleado_id ";
-        $consulta .= "INNER JOIN (SELECT inm_comision_id, COUNT(DISTINCT $rel[campo]) AS n_relaciones ";
-        $consulta .= "FROM $rel[tabla] GROUP BY inm_comision_id) AS rel ON rel.inm_comision_id = inm_comision.id ";
-        $consulta .= "WHERE inm_comision.inm_periodo_comision_id = $inm_periodo_comision_id ";
-        $consulta .= "GROUP BY em_empleado.id, empleado ORDER BY empleado";
-
-        $result = $this->ejecuta_consulta(consulta: $consulta);
+        $r_empleado = (new em_empleado(link: $this->link))->registros();
         if (errores::$error) {
-            return $this->error->error(mensaje: 'Error al obtener concentrado', data: $result);
+            return $this->error->error(mensaje: 'Error al obtener relacion del periodo', data: $r_empleado);
         }
 
-        $total_comision = 0.0;
-        $n_comisiones = 0;
-        $n_relaciones = 0;
-        foreach ($result->registros as $registro) {
-            $total_comision += (float)$registro['total_comision'];
-            $n_comisiones += (int)$registro['n_comisiones'];
-            $n_relaciones += (int)$registro['n_relaciones'];
+        $r_comisiones = (new inm_comision(link: $this->link))->filtro_and(filtro:
+            array('inm_periodo_comision_id' => $inm_periodo_comision_id));
+        if (errores::$error) {
+            return $this->error->error(mensaje: 'Error al obtener relacion del periodo', data: $r_comisiones);
+        }
+
+        $result = new stdClass();
+        foreach ($r_empleado as $empleado) {
+            $empleado_id = $empleado['em_empleado_id'];
+            $n_comisiones = 0;
+            $n_relaciones = 0;
+            $total_comision = 0.0;
+            foreach ($r_comisiones->registros as $comision) {
+                if ($comision['em_empleado_id'] === $empleado_id) {
+                    $n_comisiones++;
+                    $n_relaciones ++;
+                    $total_comision += (float)$comision['inm_comision_monto_pago'];
+                }
+            }
+            if ($n_comisiones > 0) {
+                $registro = array(
+                    'empleado' => implode(' ', array_filter([
+                        $empleado['em_empleado_nombre'] ?? null,
+                        $empleado['em_empleado_ap'] ?? null,
+                        $empleado['em_empleado_am'] ?? null
+                    ])),
+                    'n_comisiones' => $n_comisiones,
+                    'n_relaciones' => $n_relaciones,
+                    'total_comision' => $total_comision
+                );
+                $result->registros[] = $registro;
+            }
         }
 
         $out = new stdClass();

@@ -2,6 +2,12 @@
 <?php use config\views; ?>
 <?php $c = $controlador->detalle; ?>
 
+<?php
+$qs = $_GET;
+$url_recibos = './index.php?' . http_build_query(array_merge($qs, array('impresion' => 'recibos')));
+$url_listado = './index.php?' . http_build_query(array_merge($qs, array('impresion' => 'listado')));
+?>
+
 <main class="main section-color-primary">
     <div>
         <div class="row">
@@ -14,6 +20,10 @@
 
             <div class="col-md-12">
                 <div class="widget widget-box box-container widget-mylistings">
+                    <div class="pull-right">
+                        <a href="<?php echo htmlspecialchars($url_recibos); ?>" target="_blank" class="btn btn-info">Imprimir recibos</a>
+                        <a href="<?php echo htmlspecialchars($url_listado); ?>" target="_blank" class="btn btn-success">Imprimir listado</a>
+                    </div>
                     <h4>
                         <?php echo htmlspecialchars($c->tipo); ?> — Periodo
                         <?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_inicial']); ?>

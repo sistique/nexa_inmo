@@ -187,6 +187,13 @@ class controlador_inm_periodo_comision extends _ctl_base
 
         $this->detalle = $detalle;
 
+        $impresion = $_GET['impresion'] ?? '';
+        if (in_array($impresion, array('recibos', 'listado'), true)) {
+            $controlador = $this;
+            include dirname(__DIR__) . '/views/inm_periodo_comision/impresion_' . $impresion . '.php';
+            exit;
+        }
+
         return $detalle;
     }
 
