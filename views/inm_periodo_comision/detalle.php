@@ -34,7 +34,7 @@ $url_listado = './index.php?' . http_build_query(array_merge($qs, array('impresi
                             <table class="table table-striped table-condensed">
                                 <thead>
                                 <tr class="active">
-                                    <th colspan="6">
+                                    <th colspan="4">
                                         <?php echo (int)$empleado['em_empleado_id']; ?>
                                         <?php echo htmlspecialchars($empleado['empleado']); ?>
                                     </th>
@@ -43,8 +43,6 @@ $url_listado = './index.php?' . http_build_query(array_merge($qs, array('impresi
                                     <th><?php echo $c->tipo === 'VENTAS' ? 'Cliente' : 'Ubicacion'; ?></th>
                                     <th>Configuracion</th>
                                     <th>Fecha Pago</th>
-                                    <th>Estatus</th>
-                                    <th class="text-right">Base</th>
                                     <th class="text-right">Comision</th>
                                 </tr>
                                 </thead>
@@ -54,16 +52,13 @@ $url_listado = './index.php?' . http_build_query(array_merge($qs, array('impresi
                                         <td><?php echo htmlspecialchars($registro['referencia']); ?></td>
                                         <td><?php echo htmlspecialchars($registro['configuracion']); ?></td>
                                         <td><?php echo htmlspecialchars($c->periodo['inm_periodo_comision_fecha_pago']); ?></td>
-                                        <td><?php echo htmlspecialchars($registro['status_comision']); ?></td>
-                                        <td class="text-right">$<?php echo number_format((float)$registro['base_comision'], 2); ?></td>
                                         <td class="text-right">$<?php echo number_format((float)$registro['monto_pago'], 2); ?></td>
                                     </tr>
                                 <?php } ?>
                                 </tbody>
                                 <tfoot>
                                 <tr>
-                                    <th colspan="4">Total <?php echo htmlspecialchars($empleado['empleado']); ?></th>
-                                    <th class="text-right">$<?php echo number_format($empleado['total_base'], 2); ?></th>
+                                    <th colspan="3">Total <?php echo htmlspecialchars($empleado['empleado']); ?></th>
                                     <th class="text-right">$<?php echo number_format($empleado['total_comision'], 2); ?></th>
                                 </tr>
                                 </tfoot>

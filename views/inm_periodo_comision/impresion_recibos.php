@@ -24,17 +24,15 @@ th,td{border-bottom:1px solid #999;padding:4px 6px;text-align:left}
 <h3><?php echo $h($c->tipo); ?> — Periodo <?php echo $h($c->periodo['inm_periodo_comision_fecha_inicial']); ?> al <?php echo $h($c->periodo['inm_periodo_comision_fecha_final']); ?></h3>
 <h3><?php echo (int)$empleado['em_empleado_id']; ?> <?php echo $h($empleado['empleado']); ?></h3>
 <table>
-<thead><tr><th><?php echo $ref; ?></th><th>Configuracion</th><th>Fecha Pago</th><th>Estatus</th><th class="r">Base</th><th class="r">Comision</th></tr></thead>
+<thead><tr><th><?php echo $ref; ?></th><th>Configuracion</th><th>Fecha Pago</th><th class="r">Comision</th></tr></thead>
 <tbody>
 <?php foreach ($empleado['registros'] as $registro) { ?>
 <tr><td><?php echo $h($registro['referencia']); ?></td><td><?php echo $h($registro['configuracion']); ?></td>
-<td><?php echo $h($c->periodo['inm_periodo_comision_fecha_pago']); ?></td><td><?php echo $h($registro['status_comision']); ?></td>
-<td class="r">$<?php echo number_format((float)$registro['base_comision'], 2); ?></td>
+<td><?php echo $h($c->periodo['inm_periodo_comision_fecha_pago']); ?></td>
 <td class="r">$<?php echo number_format((float)$registro['monto_pago'], 2); ?></td></tr>
 <?php } ?>
 </tbody>
-<tfoot><tr><th colspan="4">Total <?php echo $h($empleado['empleado']); ?></th>
-<th class="r">$<?php echo number_format($empleado['total_base'], 2); ?></th>
+<tfoot><tr><th colspan="3">Total <?php echo $h($empleado['empleado']); ?></th>
 <th class="r">$<?php echo number_format($empleado['total_comision'], 2); ?></th></tr></tfoot>
 </table>
 <p>Fecha: <?php echo date('d/m/Y'); ?></p>
